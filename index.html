@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f2">
+  <meta name="description" content="用六段旅遊情境對話練習日語聽力，支援慢速、循環與日中逐句播放。">
+  <title>旅日聽聽｜日語聽力練習</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="dialogues.js" defer></script>
+  <script src="player.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap brand">
+      <span class="brand-icon" data-icon="headphones"></span>
+      <span>旅日聽聽</span>
+      <span class="brand-detail">日語聽力練習</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>旅遊日語聽力</h1>
+      <p>選一個情境，聽一段旅途中可能遇到的對話。</p>
+    </div>
+    <div class="layout">
+      <nav class="units" aria-label="情境單元">
+        <div class="section-title"><h2>情境單元</h2><span id="unit-count"></span></div>
+        <div id="unit-list"></div>
+      </nav>
+      <div class="practice">
+        <section class="player" aria-label="對話播放器">
+          <div class="player-banner">
+            <div class="banner-copy">
+              <span id="category" class="category"></span>
+              <h2 id="scene-title"></h2>
+              <span id="japanese-title" class="japanese-title" lang="ja"></span>
+              <p id="scene-summary"></p>
+            </div>
+            <div class="banner-art" aria-hidden="true">
+              <div class="orb"></div>
+              <div class="rings"></div>
+              <span id="scene-illustration"></span>
+            </div>
+          </div>
+          <div class="controls">
+            <audio id="dialogue-audio" preload="auto" hidden></audio>
+            <div class="transport">
+              <button id="previous" class="small-button" data-icon="previous" type="button" aria-label="上一句" title="上一句"></button>
+              <button id="play" class="play-button" type="button"></button>
+              <button id="next" class="small-button" data-icon="next" type="button" aria-label="下一句" title="下一句"></button>
+            </div>
+            <div class="progress">
+              <div class="progress-label"><span id="status" role="status">準備播放</span><span id="position"></span></div>
+              <progress id="progress" aria-label="單元播放進度"></progress>
+            </div>
+            <div class="settings">
+              <label class="speed"><span>語速</span>
+                <select id="rate">
+                  <option value="0.5">0.50×</option><option value="0.65">0.65×</option>
+                  <option value="0.8" selected>0.80×</option><option value="1">1.00×</option>
+                  <option value="1.15">1.15×</option><option value="1.3">1.30×</option>
+                </select>
+              </label>
+              <button id="repeat" class="toggle" type="button" aria-pressed="false"><span data-icon="repeat"></span>單元循環</button>
+              <button id="bilingual" class="toggle" type="button" aria-pressed="false"><span data-icon="language"></span>日中交替</button>
+            </div>
+            <p class="playback-note" id="playback-note">開啟「日中交替」後，每句日文播完會接著播放中文。</p>
+            <p id="speech-error" role="alert" hidden></p>
+          </div>
+        </section>
+        <section class="transcript" aria-labelledby="transcript-title">
+          <div class="transcript-heading">
+            <div><h2 id="transcript-title">對話逐字稿</h2><p>點選任一句，即可單獨重聽。</p></div>
+            <button class="toggle" id="show-script" type="button" aria-controls="lines" aria-expanded="true"><span data-icon="eye"></span><span id="script-label">隱藏逐字稿</span></button>
+          </div>
+          <ol id="lines"></ol>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
