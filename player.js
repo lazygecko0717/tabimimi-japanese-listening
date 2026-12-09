@@ -56,6 +56,9 @@ element('unit-list').replaceChildren(...sceneButtons);
 
 function renderScene() {
   const scene = state.scene;
+  element('playback-note').textContent = scene.tts
+    ? '此單元使用裝置語音合成，鎖屏或切換 App 時可能停止。'
+    : '支援裝置背景音訊與鎖屏控制（依瀏覽器而異）。開啟日中交替後，每句日文接著播放中文。';
   sceneButtons.forEach((button, index) => button.setAttribute('aria-current', String(scenes[index] === scene)));
   element('category').textContent = scene.category;
   element('scene-title').textContent = scene.title;
@@ -91,6 +94,7 @@ function renderScene() {
 function updateControls(message) {
   element('status').textContent = message;
   element('play').innerHTML = state.active ? icon('pause') + '暫停' : icon('play') + (state.clip && !state.finished ? '繼續播放' : '播放單元');
+  syncMediaSession();
   const number = state.index + 1;
   element('position').textContent = '第 ' + number + ' / ' + state.scene.lines.length + ' 句';
   element('progress').max = state.scene.lines.length;
@@ -198,7 +202,8 @@ function advance(japanese, generation) {
       return;
     }
   }
-  state.timer = setTimeout(() => playClip(generation), japanese && state.language === 'zh' ? 400 : 550);
+  if (!state.scene.tts) playClip(generation);
+  else state.timer = setTimeout(() => playClip(generation), japanese && state.language === 'zh' ? 400 : 550);
 }
 
 element('play').addEventListener('click', () => {
@@ -250,10 +255,40 @@ element('show-script').addEventListener('click', (event) => {
   event.currentTarget.setAttribute('aria-expanded', String(!lines.hidden));
   element('script-label').textContent = lines.hidden ? '顯示逐字稿' : '隱藏逐字稿';
 });
-window.addEventListener('pagehide', () => {
-  if (!state.active) return;
+function syncMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: state.scene.title + ' · ' + (state.index + 1) + '/' + state.scene.lines.length,
+      artist: '旅日聽聽',
+      album: state.scene.category,
+      artwork: [{src: new URL('apple-touch-icon.png', location.href).href, sizes: '180x180', type: 'image/png'}]
+    });
+    navigator.mediaSession.playbackState = state.active ? 'playing' : 'paused';
+  } catch (_) {}
+}
+if ('mediaSession' in navigator) {
+  const actions = {
+    play: () => { if (!state.active) startAudio(state.single); },
+    pause: () => { stopAudio(); updateControls('已暫停'); },
+    stop: () => { stopAudio(); updateControls('已暫停'); },
+    previoustrack: () => step(-1),
+    nexttrack: () => step(1)
+  };
+  for (const [action, handler] of Object.entries(actions)) {
+    try { navigator.mediaSession.setActionHandler(action, handler); } catch (_) {}
+  }
+}
+// Do not stop playback merely because the page is hidden.
+window.addEventListener('pagehide', (event) => {
+  if (event.persisted || !state.active) return;
   stopAudio();
   updateControls('已暫停');
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state.active && !state.scene.tts && audio.paused && !audio.ended) {
+    stopAudio(); updateControls('已暫停');
+  }
 });
 
 renderScene();
