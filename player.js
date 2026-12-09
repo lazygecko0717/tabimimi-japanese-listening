@@ -62,7 +62,7 @@ function renderScene() {
   element('japanese-title').textContent = scene.japanese;
   element('scene-summary').textContent = scene.summary;
   element('scene-illustration').innerHTML = icon(scene.icon);
-  lineButtons = scene.lines.map(([japanese, chinese], index) => {
+  lineButtons = scene.lines.map(([japanese, chinese, reading], index) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'line';
@@ -72,6 +72,7 @@ function renderScene() {
       '<span class="line-audio" title="播放這一句">' + icon('sound') + '</span>';
     button.querySelector('.line-japanese').textContent = japanese;
     button.querySelector('.line-translation').textContent = chinese;
+    if (reading) { const hint = document.createElement('span'); hint.className = 'line-translation'; hint.lang = 'ja'; hint.textContent = reading; button.querySelector('.line-japanese').after(hint); }
     button.addEventListener('click', () => {
       stopAudio();
       resetPosition(index);
@@ -116,6 +117,7 @@ function stopAudio() {
   audio.onended = null;
   audio.onerror = null;
   audio.pause();
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
 }
 
 function showError(message) {
@@ -134,6 +136,22 @@ function startAudio(single) {
 function playClip(generation) {
   if (!state.active || generation !== state.generation) return;
   const japanese = state.language === 'ja';
+  if (state.scene.tts) {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+      stopAudio(); updateControls('語音無法播放'); showError('此瀏覽器不支援語音合成。'); return;
+    }
+    const utterance = new SpeechSynthesisUtterance(state.scene.lines[state.index][japanese ? 0 : 1]);
+    utterance.lang = japanese ? 'ja-JP' : 'zh-TW';
+    utterance.rate = settings.rate;
+    const voices = window.speechSynthesis.getVoices();
+    const voice = voices.find(v => v.lang === utterance.lang) || voices.find(v => v.lang.startsWith(japanese ? 'ja' : 'zh'));
+    if (voice) utterance.voice = voice;
+    utterance.onend = () => { if (generation === state.generation && state.active) advance(japanese, generation); };
+    utterance.onerror = () => { if (generation !== state.generation) return; stopAudio(); updateControls('語音無法播放'); showError('請確認裝置已啟用日文及中文語音。'); };
+    updateControls(japanese ? '播放日文' : '播放中文');
+    window.speechSynthesis.speak(utterance);
+    return;
+  }
   const source = 'audio/' + state.scene.id + '/' + (state.index + 1) + '-' + state.language + '.mp3';
   const handleError = () => {
     if (generation !== state.generation) return;
